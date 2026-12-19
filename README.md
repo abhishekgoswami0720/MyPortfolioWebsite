@@ -1,6 +1,6 @@
 # Portfolio ✨
 
-A dark, minimal, wizard-themed portfolio built with Next.js (App Router), React and Tailwind CSS,
+Abhishek Goswami's portfolio: a dark, wizard-themed "trunk" you open on a desk, built with Next.js (App Router), React and Tailwind CSS,
 with a small backend for the contact form ("Owl Post").
 
 ## Run it

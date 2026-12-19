@@ -3,141 +3,156 @@
 How execution moves through the files: what runs first, in what order, and which function calls which.
 Keep this in sync whenever a file, route or component is added, removed or rewired.
 
+_Last updated: 2026-12-20 (v2: Wizard's Trunk)_
+
 ---
 
 ## 1. File map
 
 ```
-next.config.ts                 Next.js build/runtime config (cacheComponents, Tailwind loader)
+next.config.ts                     Next.js config (cacheComponents, Tailwind loader)
+public/
+├─ me-sticker.png                  die-cut photo sticker (lid + About panel)
+└─ me-face.jpg                     face crop (ID card)
 src/
 ├─ app/
-│  ├─ layout.tsx               ROOT LAYOUT: <html>/<body>, fonts, metadata, globals.css
-│  ├─ globals.css              Theme tokens + spark/reveal animations
-│  ├─ page.tsx                 HOME PAGE "/" (Server Component): builds every section
-│  └─ api/owl-post/route.ts    BACKEND: POST (send message) + GET (read messages)
+│  ├─ layout.tsx                   ROOT LAYOUT: <html>/<body>, fonts, metadata, globals.css
+│  ├─ globals.css                  theme tokens; desk, trunk, lid, seal, panel styles + animations
+│  ├─ page.tsx                     HOME "/" (Server): desk, nav, props; defines `items` + `panels`; renders <Trunk>
+│  └─ api/owl-post/route.ts        BACKEND: POST (send message) + GET (read messages)
 ├─ components/
-│  ├─ Effects.tsx              Client: sparks, cursor glow, scroll-reveal observer
-│  └─ OwlPost.tsx              Client: contact form, calls the API
+│  ├─ Effects.tsx                  Client: sparks + cursor glow
+│  ├─ OwlPost.tsx                  Client: contact form → /api/owl-post
+│  └─ trunk/
+│     ├─ Trunk.tsx                 Client: open/close lid, hash ↔ active panel, dialog behaviour
+│     ├─ Lid.tsx                   Server: closed lid (leather, stickers, wax seal)
+│     ├─ Art.tsx                   Server: SVG objects (ID card, map, spellbook…) + desk props
+│     └─ Panels.tsx                Server: content of each panel (About, Projects, …)
 └─ lib/
-   ├─ content.ts               DATA: all personal content (profile, skills, projects…)
-   └─ owlery.ts                STORAGE: saveLetter() / readLetters()
-data/owl-post.json             Created at runtime (git-ignored), stores messages locally
+   ├─ content.ts                   DATA: all personal content
+   └─ owlery.ts                    STORAGE: saveLetter() / readLetters()
+data/owl-post.json                 created at runtime (git-ignored)
 ```
 
 ## 2. Entry points
 
-There is no `main()`. Next.js is the entry point and routes by folder structure:
+There is no `main()`. Next.js routes by folder structure:
 
-| Request | Entry file | Runs where |
+| Request | Entry | Runs where |
 |---|---|---|
-| `GET /` (page) | `src/app/layout.tsx` → `src/app/page.tsx` | Server (pre-rendered at build), then hydrated in browser |
-| `POST /api/owl-post` | `src/app/api/owl-post/route.ts` → `POST()` | Server (Node.js function) |
-| `GET /api/owl-post` | `src/app/api/owl-post/route.ts` → `GET()` | Server (Node.js function) |
+| `GET /` | `layout.tsx` → `page.tsx` | Server (pre-rendered at build) → hydrated in browser |
+| `POST /api/owl-post` | `route.ts` → `POST()` | Server function |
+| `GET /api/owl-post` | `route.ts` → `GET()` | Server function |
 
-`npm run dev` → `next dev` (local server on :3000, hot reload).
-`npm run build` → `next build` (pre-renders `/` to static HTML, bundles the API route as a function).
-`npm start` → `next start` (serves the built output).
+`npm run dev` (dev server) · `npm run build` (pre-renders `/`, bundles the API) · `npm start` (serves the build).
 
 ## 3. Page render flow: visiting `/`
 
-### 3a. On the server (at build time, since the page is static)
+### 3a. On the server (build time)
 
 ```
-next build
- └─ src/app/layout.tsx  RootLayout({ children })
-     ├─ Cinzel(), Inter()            ← next/font: downloads & self-hosts fonts, returns CSS variables
-     ├─ imports content.ts → profile ← used in `metadata` (tab title, description)
-     ├─ imports globals.css          ← Tailwind compiles theme + animations
-     └─ renders <html><body>{children}</body></html>
-          └─ src/app/page.tsx  Home()
-              ├─ imports content.ts → profile, about, skills, projects, timeline
-              ├─ computes initials from profile.name
-              ├─ <Effects />          ← Client Component: server renders its static HTML (spark <span>s)
-              ├─ <header> nav links (#about, #spellbook, …)
-              ├─ Hero (profile.name / title / tagline)
-              ├─ Section("about")      → about[], profile.location/email/socials/resumeUrl
-              ├─ Section("spellbook")  → skills[]  (map → school → spells)
-              ├─ Section("artifacts")  → projects[] (map → card)
-              ├─ Section("chronicles") → timeline[] (map → list item)
-              ├─ Section("owl-post")   → <OwlPost />  ← Client Component: server renders empty form HTML
-              └─ <footer>
+RootLayout (layout.tsx)
+ ├─ Cinzel(), Inter()  → self-hosted fonts, CSS variables
+ ├─ metadata from content.ts → profile
+ └─ <body>{children}
+      └─ Home (page.tsx)
+          ├─ builds `items` (7 objects: key, label, object name, grid cell, art from Art.tsx)
+          ├─ builds `panels` (key → title, subtitle, body from Panels.tsx)
+          │     each Panel reads content.ts (profile, about, skills, projects, experience, education,
+          │     certificates, hackathons, links); ContactPanel embeds <OwlPost/> (client)
+          ├─ <Effects/>                       client island (sparks HTML rendered on server)
+          ├─ <header> nav: #about · #projects · #contact
+          ├─ desk props (CandleArt, InkwellArt, BooksArt, WatchArt), only shown ≥1024px
+          └─ <Trunk lid={<Lid/>} items={items} panels={panels}/>   client island
+                server renders: closed trunk (lid on top), the inside grid, and ALL 7 panels with `hidden`
 ```
-`Section()` is a local helper in `page.tsx` that wraps each block with the numeral, title, subtitle and the `.reveal` class.
-
-Output: one static HTML file + small JS bundles for the two client components.
+Result: static HTML with every panel's text in it, plus JS only for Trunk, Effects and OwlPost.
 
 ### 3b. In the browser
 
 ```
-1. Browser receives HTML + CSS            → page is visible immediately (sections start at opacity 0 via .reveal)
-2. React loads JS and hydrates            → attaches to the existing HTML (server & client markup must match)
-3. Effects.useEffect() runs once:
-     ├─ window.addEventListener("pointermove", move)
-     │     move(e) → sets radial-gradient on the glow <div> at the cursor position
-     └─ new IntersectionObserver(callback)
-           observe(every .reveal element)
-           callback → element visible? add class "shown" (CSS fades it in) → unobserve it
-4. CSS animation "rise" animates spark <span>s forever (no JS involved)
-5. On unmount (navigation away): removeEventListener + io.disconnect()
+1. HTML + CSS shown: closed trunk with lid
+2. React hydrates the client islands (Trunk, Effects, OwlPost)
+3. Trunk:
+   hash = useSyncExternalStore(subscribe → "hashchange", getHash → location.hash, server → "")
+   active = hash if it names a panel, else null
+   isOpen = opened (state) || active !== null
+   → if the page was loaded with /#projects, the trunk renders open with the Projects panel shown
+4. Effects.useEffect: listens to pointermove → move() paints the cursor glow
+5. CSS animates sparks, candle flame, seal glow, watch hand (no JS)
 ```
 
-## 4. Contact form flow (frontend → backend → storage)
+## 4. Trunk interaction flow (Trunk.tsx)
 
 ```
-User types and clicks "Send Owl"
- └─ OwlPost.tsx  onSubmit(e)
-     ├─ e.preventDefault()                         (stop full-page form submit)
-     ├─ new FormData(form) → { name, email, message, website }
-     ├─ setStatus({ kind: "sending" })             → button shows "Sending…"
-     └─ fetch("POST /api/owl-post", JSON body)
-           │
+Click lid / seal ─────────► setOpened(true)
+                             → .trunk gets class "is-open"
+                             → CSS: lid swings up (rotateX) and fades; objects fade in one by one (--i delay)
+                             → lid becomes inert, inside becomes interactive
+
+Click an object ──────────► openPanel(key, button)
+  or nav link #key           ├─ remembers the button (to return focus later)
+                             └─ location.hash = key
+                                   → "hashchange" → useSyncExternalStore re-reads → active = key
+                                   → that panel's `hidden` is removed, backdrop shown
+                                   → useEffect([active]):
+                                        add keydown listener (Esc → closePanel)
+                                        body overflow hidden (page behind can't scroll)
+                                        focus the panel's ✕ button
+
+← / → in panel footer ────► openPanel(prev/next key)   (wraps around the 7 objects)
+
+Esc / ✕ / backdrop click ─► closePanel()
+                             ├─ clearHash(): history.pushState(no hash) + dispatch "hashchange"
+                             │     → active = null → panel hidden; effect cleanup restores scroll, removes listener
+                             └─ focus back to the object that opened it
+
+Browser Back ─────────────► previous hash → active changes accordingly (closes or switches panel)
+
+"Close the trunk" ────────► setOpened(false) + clearHash() if a panel is open → lid swings back
+```
+
+## 5. Contact form flow (frontend → backend → storage)
+
+```
+Contact panel → <OwlPost/> → user clicks "Send Owl"
+ └─ onSubmit(e)
+     ├─ e.preventDefault()
+     ├─ FormData → { name, email, message, website(honeypot) }
+     ├─ setStatus("sending")
+     └─ fetch POST /api/owl-post (JSON)
            ▼
-        route.ts  POST(request)
-           ├─ request.json()            ── fails → 400 "Invalid request."
-           ├─ body.website filled?      ── yes  → 200 { ok: true } (honeypot: store nothing)
-           ├─ trim name / email / message
-           ├─ validate name (1–100)     ── fails → 400
-           ├─ validate email (regex, ≤200) ─ fails → 400
-           ├─ validate message (10–3000) ── fails → 400
-           └─ saveLetter({ name, email, message })
-                 │
-                 ▼
-              owlery.ts  saveLetter(letter)
-                 ├─ adds id = crypto.randomUUID(), sentAt = now (ISO)
-                 ├─ readLetters()  → fs.readFile(data/owl-post.json) → JSON.parse  (missing file → [])
-                 ├─ letters.unshift(saved)            (newest first)
-                 ├─ fs.mkdir(data/, recursive)
-                 └─ fs.writeFile(data/owl-post.json)
-              ◄── returns saved letter
+        route.ts POST(request)
+           ├─ request.json()                 fail → 400
+           ├─ honeypot filled?               yes  → 200 ok, store nothing
+           ├─ validate name / email / message fail → 400 with message
+           └─ saveLetter()  (owlery.ts)
+                 ├─ id = crypto.randomUUID(), sentAt = now
+                 ├─ readLetters() → fs.readFile + JSON.parse (missing → [])
+                 ├─ unshift (newest first) → fs.mkdir(data/) → fs.writeFile
            └─ 201 { ok: true }
-           │
            ▼
-     back in onSubmit:
-       res.ok?  yes → form.reset(), setStatus("sent")  → "Your owl has taken flight." panel
-                no  → throw body.error → setStatus("error") → red message next to button
-       "Send another" button → setStatus("idle") → form shown again
+     ok → form.reset(), status "sent" ("Your owl has taken flight.")
+     error → status "error", message shown next to the button
 ```
 
-## 5. Reading messages flow (owner only)
+## 6. Reading messages (owner only)
 
 ```
-curl -H "Authorization: Bearer <OWLERY_KEY>" http://localhost:3000/api/owl-post
- └─ route.ts  GET(request)
-     ├─ key = process.env.OWLERY_KEY          (from .env.local)
-     ├─ no key, or header ≠ "Bearer <key>"  → 401 { error: "Unauthorized" }
-     └─ readLetters()  (owlery.ts) → 200 { letters: [...] }
+GET /api/owl-post  with header  Authorization: Bearer <OWLERY_KEY>
+ └─ route.ts GET → key missing or wrong → 401 · else readLetters() → 200 { letters }
 ```
 
-## 6. Who calls whom (summary)
+## 7. Who calls whom
 
 | Caller | Calls |
 |---|---|
-| Next.js router | `RootLayout()` → `Home()`; `POST()` / `GET()` in route.ts |
-| `RootLayout` (layout.tsx) | `Cinzel()`, `Inter()`; reads `profile` |
-| `Home` (page.tsx) | `Section()`, `<Effects/>`, `<OwlPost/>`; reads all of `content.ts` |
-| `Effects` | `useEffect` → `move()`, `IntersectionObserver` callback; module-level `rand()` builds `sparks` |
-| `OwlPost` | `onSubmit()` → `fetch("/api/owl-post")`, `setStatus()` |
+| Next.js router | `RootLayout()` → `Home()`; `POST()` / `GET()` |
+| `Home` (page.tsx) | Art components, `Lid`, Panel components, `<Effects/>`, `<Trunk/>` |
+| Panel components | read `content.ts`; `ContactPanel` → `<OwlPost/>` |
+| `Trunk` | `useSyncExternalStore(subscribe, getHash)`, `openPanel()`, `closePanel()` → `clearHash()` |
+| `Effects` | `useEffect` → `move()`; module-level `rand()` builds the `sparks` list |
+| `OwlPost` | `onSubmit()` → `fetch("/api/owl-post")` |
 | `POST` (route.ts) | `request.json()`, `saveLetter()` |
 | `GET` (route.ts) | `readLetters()` |
-| `saveLetter` (owlery.ts) | `readLetters()`, `fs.mkdir`, `fs.writeFile`, `crypto.randomUUID()` |
-| `readLetters` (owlery.ts) | `fs.readFile`, `JSON.parse` |
+| `saveLetter` | `readLetters()`, `fs.mkdir`, `fs.writeFile`, `crypto.randomUUID()` |

@@ -8,7 +8,7 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: `${profile.name} · Portfolio`,
-  description: profile.tagline,
+  description: `${profile.name}: ${profile.study}. Projects, hackathons and experience.`,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

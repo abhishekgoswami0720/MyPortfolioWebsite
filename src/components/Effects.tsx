@@ -14,7 +14,7 @@ const sparks = Array.from({ length: 28 }, (_, i) => ({
   size: 1 + Math.round(rand(i, 4) * 2),
 }));
 
-/** Background sparks, a soft "Lumos" glow that follows the cursor, and scroll reveals. */
+/** Background sparks (dust in candlelight) and a soft "Lumos" glow that follows the cursor. */
 export default function Effects() {
   const glow = useRef<HTMLDivElement>(null);
 
@@ -26,21 +26,8 @@ export default function Effects() {
     };
     window.addEventListener("pointermove", move);
 
-    const io = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((en) => {
-          if (en.isIntersecting) {
-            en.target.classList.add("shown");
-            io.unobserve(en.target);
-          }
-        }),
-      { threshold: 0.12 },
-    );
-    document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
-
     return () => {
       window.removeEventListener("pointermove", move);
-      io.disconnect();
     };
   }, []);
 

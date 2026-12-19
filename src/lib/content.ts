@@ -1,78 +1,146 @@
-// ✨ Edit this file to make the portfolio yours. Every section of the site reads from here.
+// ✨ All personal content lives here. Components only render it.
+// Placeholders are marked TODO, so search for "TODO" to find what's left to fill in.
 
 export const profile = {
-  name: "Your Name",
-  title: "Student · Developer · Builder",
-  tagline: "I turn curiosity into working code. Currently studying and building things for the web.",
-  location: "Your City, Country",
-  email: "you@example.com",
-  resumeUrl: "#", // link to your CV (e.g. a PDF in /public)
-  socials: [
-    { label: "GitHub", href: "https://github.com/" },
-    { label: "LinkedIn", href: "https://linkedin.com/" },
-  ],
+  name: "Abhishek Goswami",
+  firstName: "Abhishek",
+  title: "Title to be decided", // TODO: decide the one-line title
+  study: "B.Tech CSE (AI & ML) · GLA University",
+  location: "Mathura, Uttar Pradesh",
+  email: "abhishekgoswamibarsana27@gmail.com",
+  photo: "/me-sticker.png", // background-removed portrait used as a sticker
+  face: "/me-face.jpg", // small face crop for the ID card
+  resumeUrl: null as string | null, // TODO: add a résumé PDF to /public and set "/resume.pdf"
 };
 
+export const links = [
+  { label: "GitHub", handle: "abhishekgoswami0720", href: "https://github.com/abhishekgoswami0720" },
+  { label: "LinkedIn", handle: "in/abhishekgoswami0720", href: "https://www.linkedin.com/in/abhishekgoswami0720/" },
+  { label: "X", handle: "@abhishekg0720", href: "https://x.com/abhishekg0720" },
+  { label: "Instagram", handle: "@abhishekgoswami0720", href: "https://www.instagram.com/abhishekgoswami0720/" },
+  { label: "LeetCode", handle: "abhishekgoswamii0720", href: "https://leetcode.com/u/abhishekgoswamii0720/" },
+];
+
+// TODO: write 2–4 sentences about yourself
 export const about = [
-  "I'm a student who loves learning by building. Most of my time goes into web projects, small tools that solve real problems, and exploring new technologies.",
-  "Outside of code, I enjoy reading, long walks, and getting lost in a good fantasy series. I'm looking for internships and opportunities where I can learn fast and ship things that matter.",
+  "A few lines about who you are, what you love building, and what you're looking for go here.",
+  "A second paragraph for hobbies, interests or what drives you.",
 ];
 
-// "Spellbook": your skills, grouped
+// Skills taken from the tech actually used in the projects below
 export const skills: { school: string; spells: string[] }[] = [
-  { school: "Languages", spells: ["JavaScript", "TypeScript", "Python", "Java", "SQL"] },
-  { school: "Frontend", spells: ["React", "Next.js", "Tailwind CSS", "HTML & CSS"] },
-  { school: "Backend", spells: ["Node.js", "REST APIs", "PostgreSQL", "MongoDB"] },
-  { school: "Tools", spells: ["Git & GitHub", "VS Code", "Figma", "Linux"] },
+  { school: "Languages", spells: ["Python", "TypeScript", "JavaScript", "SQL"] },
+  { school: "Frontend", spells: ["React", "Next.js", "Tailwind CSS"] },
+  { school: "Backend", spells: ["FastAPI", "Flask", "Node.js", "Express", "REST APIs"] },
+  { school: "Data & Storage", spells: ["PostgreSQL", "Supabase", "MongoDB", "Redis", "Drizzle ORM"] },
+  { school: "AI & ML", spells: ["LangGraph", "Multi-agent systems (Fetch.ai uAgents)", "Azure OpenAI", "scikit-learn", "pandas", "OCR (Tesseract)"] },
+  { school: "Tools", spells: ["Playwright", "Git & GitHub", "Docker", "pytest", "Vercel", "Razorpay"] },
 ];
 
-// "Artifacts": your projects
-export const projects: {
+export type Project = {
   name: string;
+  oneLiner: string;
   description: string;
   tags: string[];
-  repo?: string;
+  repo: string;
   live?: string;
-}[] = [
+  note?: string; // e.g. "Hackathon build", "Team project"
+};
+
+export const projects: Project[] = [
   {
-    name: "Project One",
-    description: "A full-stack web app that does something useful. Describe the problem, what you built and what you learned.",
-    tags: ["Next.js", "PostgreSQL", "Tailwind"],
-    repo: "https://github.com/",
-    live: "#",
+    name: "InReal",
+    oneLiner: "Internships you can trust",
+    description:
+      "Collects internships from 23 sites into one search and checks every post for scams before you see it: a rule check, a comparison with 49 known scam patterns, and an AI judge that must quote the line that proves a scam. Unclear posts get a second look from a background agent that reads the company's site and searches for scam reports.",
+    tags: ["Python", "Flask", "Playwright", "Supabase", "LangGraph"],
+    repo: "https://github.com/abhishekgoswami0720/InReal",
   },
   {
-    name: "Project Two",
-    description: "A tool or script that saved time for you or others. Mention a number if you can (users, speed-up, stars).",
-    tags: ["Python", "API"],
-    repo: "https://github.com/",
+    name: "FairView",
+    oneLiner: "An AI-powered bias detector for appraisals",
+    description:
+      "Asks clients to rate each piece of work an engineer delivers, alongside the manager's locked rating. When one manager keeps rating someone far below what clients see, HR gets a Gap Card with every rating behind it, before the appraisal meeting.",
+    tags: ["React", "Node.js", "Express", "PostgreSQL", "FastAPI", "ML"],
+    repo: "https://github.com/abhishekgoswami0720/FairView-An-AI-Powered-Bias-detector",
   },
   {
-    name: "Project Three",
-    description: "A class project, hackathon entry or experiment you're proud of.",
-    tags: ["React", "Node.js"],
-    repo: "https://github.com/",
+    name: "OPD Saathi",
+    oneLiner: "Next step, right time, on any phone",
+    description:
+      "Helps patients at crowded public hospitals know where to go next and when their turn is coming, by SMS and voice calls in their own language. Visits can be booked by missed call and IVR in Hindi, so it works even on keypad phones.",
+    tags: ["SMS & IVR", "Multilingual voice", "Healthcare"],
+    repo: "https://github.com/abhishekgoswami0720/opd-saathi",
+    note: "Build for Bharat hackathon",
+  },
+  {
+    name: "Jaanch",
+    oneLiner: "Check a job offer before it checks your wallet",
+    description:
+      "A multi-agent system on Fetch.ai's Agentverse that checks job and internship offers for scams. Paste a message or upload an offer letter and get an explainable risk score, the evidence behind it, and what to do next, including a ready cybercrime complaint.",
+    tags: ["Python", "Fetch.ai uAgents", "FastAPI", "scikit-learn", "OCR"],
+    repo: "https://github.com/abhishekgoswami0720/jaanch",
+    note: "Fetch-A-Thon build",
+  },
+  {
+    name: "VerboX",
+    oneLiner: "Guardrails for AI agents' tool calls",
+    description:
+      "Checks every tool call an AI agent makes against project policies, blocks or holds sensitive calls for human approval, and audits completed actions with an LLM in the background. Ships as a Python SDK with a dashboard.",
+    tags: ["Python", "FastAPI", "Next.js", "MongoDB", "Redis", "Azure OpenAI"],
+    repo: "https://github.com/PranavJa1n/VerboX",
+    note: "Team project",
   },
 ];
 
-// "Chronicles": education and experience, newest first
-export const timeline: { when: string; what: string; where: string; detail: string }[] = [
+export const education = [
   {
-    when: "2024 — Present",
-    what: "B.Tech / B.Sc in Computer Science",
-    where: "Your University",
-    detail: "Relevant coursework: Data Structures, Databases, Web Development, Operating Systems.",
+    when: "2025 — 2029", // TODO: confirm years
+    what: "B.Tech in Computer Science (AI & ML)",
+    where: "GLA University, Mathura",
+    detail: "Currently in 2nd year.",
+  },
+];
+
+export const experience = [
+  {
+    when: "Present", // TODO: add dates
+    what: "Founder",
+    where: "Let's Cook",
+    detail:
+      "Started Let's Cook, a student-run tech community, and built its full-stack website: events, community projects, articles, merch store with Razorpay, Google sign-in and a team portal (Next.js, PostgreSQL, Drizzle).",
   },
   {
-    when: "Summer 2025",
-    what: "Intern / Freelance / Club Lead",
-    where: "Organisation name",
-    detail: "One line about what you did and the impact it had.",
+    when: "Dates TODO",
+    what: "Intern",
+    where: "Decode Labs",
+    detail: "Completed an internship. TODO: one line on what you worked on.",
   },
   {
-    when: "2022 — 2024",
-    what: "Higher Secondary",
-    where: "Your School",
-    detail: "Science stream. Add awards or achievements here.",
+    when: "Present", // TODO: add dates
+    what: "Content Co-Head",
+    where: "STAR Club, GLA University",
+    detail: "Leads content for the club. TODO: add a line on impact.",
   },
+  {
+    when: "Dates TODO",
+    what: "Freelance Web Developer",
+    where: "Fiverr",
+    detail: "Built websites for clients on Fiverr.",
+  },
+];
+
+export const certificates = [
+  { name: "Microsoft Azure Fundamentals (AZ-900)", issuer: "Microsoft" },
+  { name: "Introduction to Generative AI", issuer: "AWS" },
+];
+
+// 6 hackathons. Drop photos in /public/hackathons/ and set `photo`, e.g. "/hackathons/build-for-bharat.jpg"
+export const hackathons: { name: string; project?: string; when?: string; photo?: string; result?: string }[] = [
+  { name: "Build for Bharat", project: "OPD Saathi" },
+  { name: "Fetch-A-Thon (Fetch.ai)", project: "Jaanch" },
+  { name: "Hackathon 3" }, // TODO
+  { name: "Hackathon 4" }, // TODO
+  { name: "Hackathon 5" }, // TODO
+  { name: "Hackathon 6" }, // TODO
 ];

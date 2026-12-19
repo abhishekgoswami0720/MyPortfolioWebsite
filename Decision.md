@@ -86,7 +86,55 @@ Newest entries go at the **bottom**. Each entry: **Decision → Why → Trade-of
 - **Why:** `main` is GitHub's default. Pushing after each change keeps the Desktop copy and GitHub identical, as you asked.
 - **Ignored from Git:** `node_modules`, `.next`, `.env*` (except `.env.example`), `/data`, `/.claude`. Secrets and private messages never reach GitHub.
 
-## D-018 · Next redesign direction: "Wizard's Trunk" (planned, not built)
+## D-018 · Redesign direction: "Wizard's Trunk" (built in D-019 to D-028)
 - **Decision:** Take inspiration from minhngo.space's interaction (a closed box on a desk → "press to open" → objects inside open sections) and reinterpret it as a wizard's trunk: wax seal to open; ID card = About, spellbook = Skills, map = Projects, scroll = Chronicles, sealed letter = Contact, crystal ball = Résumé/links.
 - **Why:** You asked for "the best and the rarest". An interactive object-based layout is memorable, and the wizard version is original rather than a copy of the reference site's look.
 - **Trade-off:** More complex than a scrolling page, and harder on phones. A plain scrolling fallback is planned for mobile and reduced-motion users.
+
+---
+
+# v2: The Wizard's Trunk (2026-12-20)
+
+## D-019 · Replace the scrolling page with an interactive trunk
+- **Decision:** The home page is now a top-down wizard's desk with a leather trunk. The closed lid shows the title and stickers; tapping it opens the trunk, and each object inside opens a panel: ID card → About, Map → Projects, Crystal ball → Links, Spellbook → Skills, Scroll → Journey, Photographs → Hackathons, Sealed letter → Contact.
+- **Why:** You asked for something rare and memorable, inspired by minhngo.space's open-the-box interaction. Turning sections into objects makes exploring the site feel like discovery, and the wizard version is original rather than a copy of the reference site's look.
+- **Trade-off:** Visitors need one extra click to see content, and recruiters skimming fast may prefer a plain page. To soften that, the nav links (Profile / Projects / Contact) jump straight to a panel, and every panel is deep-linkable.
+
+## D-020 · Objects drawn as inline SVG/CSS, not images
+- **Why:** Crisp at any size and on retina screens, a few KB instead of large PNGs, colours match the theme tokens, and no image licensing questions. Original drawings also keep the site clear of copyrighted artwork.
+- **Trade-off:** Less detailed than illustrated PNGs, and SVG code is long (`Art.tsx`). Accepted.
+
+## D-021 · Open panel stored in the URL hash (`#projects`)
+- **Decision:** Opening an object sets `location.hash`; the trunk reads it with `useSyncExternalStore` on the `hashchange` event.
+- **Why:** Links like `/#projects` open straight to a panel (handy for a CV or a LinkedIn post). The browser Back button closes a panel, as people expect. The nav works with plain `<a href="#…">` links. `useSyncExternalStore` returns `""` on the server and the real hash in the browser without a hydration mismatch, and without calling `setState` inside an effect (which the React lint rules forbid).
+- **Trade-off:** Hash changes add browser-history entries. Accepted, since that is what makes Back work.
+
+## D-022 · Panel contents are Server Components passed into a Client Component
+- **Decision:** `Trunk.tsx` is the only new client component. The panels (`Panels.tsx`), lid (`Lid.tsx`) and art (`Art.tsx`) are server-rendered and handed to it as `ReactNode` props.
+- **Why:** Only the open/close logic ships JavaScript; all text and SVG arrive as HTML. All 7 panels are in the HTML (hidden except the active one), so search engines and link previews see the full content.
+- **Trade-off:** Slightly larger HTML. Small at this size.
+
+## D-023 · Accessible dialog behaviour, hand-written
+- **Decision:** Panels use `role="dialog"` + `aria-modal`; Esc closes; focus moves to the close button and returns to the object that opened it; the page behind can't scroll; the closed lid and hidden inside are `inert` so the keyboard can't tab into what you can't see; every object is a real `<button>` with a label.
+- **Why:** Keyboard and screen-reader users can use the trunk too.
+- **Trade-off:** No library like Radix Dialog, so focus is not fully trapped (Tab can leave the panel). Acceptable for now; revisit if needed.
+
+## D-024 · Photo: background removed locally, turned into a sticker
+- **Decision:** Your photo had a company logo behind it. I cut you out with `rembg` (an open-source background-removal model) **running on this computer**, added a white die-cut sticker border, and saved `public/me-sticker.png` (640 px) plus a small `public/me-face.jpg` for the ID card.
+- **Why:** A die-cut sticker matches the reference's sticker look. Removing the background also removes another company's logo from your site. Running locally means your photo was never uploaded to any online tool.
+- **Trade-off:** The original photo is not in the repo; to change the photo, re-run the same process.
+
+## D-025 · Mobile layout: same trunk, objects stack in 2 columns
+- **Decision:** Below 768 px the inside grid is 2 columns with the map first and full-width; the closed lid is capped at 560 px tall; desk props are hidden below 1024 px.
+- **Why:** The trunk idea is kept on phones without tiny tap targets or sideways scrolling.
+
+## D-026 · Motion respects `prefers-reduced-motion`
+- **Why:** The lid swing, candle flicker and seal glow are all CSS. With reduced motion on, all animation and transition is switched off globally, and the trunk simply appears open when tapped.
+
+## D-027 · Skills derived from the projects' real tech
+- **Decision:** You asked for skills based on your recent projects, so I read the five repos (READMEs, `requirements.txt`, `package.json`) and listed only tech they actually use: Python, TypeScript, FastAPI, Flask, Node/Express, React/Next.js, PostgreSQL/Supabase, MongoDB, Redis, LangGraph, Fetch.ai uAgents, Azure OpenAI, scikit-learn, Playwright, etc.
+- **Why:** Every skill on the page can be backed by a repo if an interviewer asks.
+
+## D-028 · Placeholders kept visible and marked `TODO` in content.ts
+- **Decision:** About text, title, dates for experience, and 4 hackathon names/photos are placeholders; hackathon cards show "Photo coming soon". Build for Bharat (OPD Saathi) and Fetch-A-Thon (Jaanch) were filled in from the project READMEs. Education years are assumed as 2025–2029 from "2nd year".
+- **Why:** You asked for placeholders; marking them `TODO` makes them easy to find. I didn't invent anything I couldn't verify.
